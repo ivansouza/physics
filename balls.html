@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trilho Ciclo Renovado</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #050505; font-family: 'Segoe UI', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; }
+
+        #gear-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(30, 30, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease, background 0.3s;
+            backdrop-filter: blur(5px);
+        }
+        #gear-btn:hover {
+            transform: rotate(90deg);
+            background: rgba(50, 50, 50, 0.8);
+        }
+        #gear-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: #fff;
+        }
+
+        #settings-panel {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            width: 280px;
+            background: rgba(15, 15, 15, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            color: #eee;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 99;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #settings-panel.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #ccc;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #00ccff;
+        }
+        .value-display {
+            color: #00ccff;
+            font-weight: bold;
+        }
+        
+        button.action-btn {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 204, 255, 0.15);
+            border: 1px solid rgba(0, 204, 255, 0.4);
+            color: #00ccff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        button.action-btn:hover {
+            background: rgba(0, 204, 255, 0.3);
+            box-shadow: 0 0 10px rgba(0, 204, 255, 0.2);
+        }
+
+        h3 {
+            margin: 0 0 15px 0;
+            font-size: 1.1rem;
+            color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gear-btn">
+        <svg viewBox="0 0 24 24">
+            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+        </svg>
+    </div>
+
+    <div id="settings-panel">
+        <h3>Configurações</h3>
+        
+        <div class="control-group">
+            <label>Intervalo de Criação <span id="val-spawn-time" class="value-display">0.5s</span></label>
+            <input type="range" id="input-spawn-time" min="0.1" max="2.0" step="0.1" value="0.5">
+        </div>
+
+        <div class="control-group">
+            <label>Força do Impacto <span id="val-impact" class="value-display">1.5x</span></label>
+            <input type="range" id="input-impact" min="1.0" max="3.0" step="0.1" value="1.5">
+        </div>
+
+        <div class="control-group">
+            <label>Variação Aleatória <span id="val-variance" class="value-display">Média</span></label>
+            <input type="range" id="input-variance" min="0" max="10" step="1" value="5">
+        </div>
+
+        <div class="control-group">
+            <label>Limite de Bolas <span id="val-count" class="value-display">25</span></label>
+            <input type="range" id="input-count" min="5" max="60" step="1" value="25">
+        </div>
+
+        <div class="control-group">
+            <label>Velocidade Base <span id="val-speed" class="value-display">Baixa</span></label>
+            <input type="range" id="input-speed" min="1" max="10" step="1" value="3">
+        </div>
+
+        <div class="control-group">
+            <label>Brilho (Neon) <span id="val-glow" class="value-display">30%</span></label>
+            <input type="range" id="input-glow" min="0" max="100" step="5" value="30">
+        </div>
+
+        <button id="reset-vel-btn" class="action-btn">Reiniciar Simulação</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Configuração ---
+        const config = {
+            ballCount: 25,
+            spawnDelay: 0.5,
+            impactMultiplier: 1.5,
+            baseSpeed: 0.0002,      
+            speedVariance: 0.0002,  
+            glowIntensity: 0.3,
+            limitSpeed: 0.004,
+            ballRadius: 0.7,
+            wallThickness: 0.15,
+            wallHeightRatio: 0.4,
+            turns: 4.5,
+            height: 18,
+            radiusTop: 2.5,
+            radiusBottom: 9,
+            segments: 450,
+            radialSegments: 20
+        };
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050505);
+        scene.fog = new THREE.Fog(0x050505, 15, 60);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 10, 28);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.3;
+
+        // --- Luzes ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        mainLight.position.set(10, 20, 10);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.set(1024, 1024);
+        scene.add(mainLight);
+
+        const rimLight = new THREE.SpotLight(0x00ccff, 4.0);
+        rimLight.position.set(-15, 5, -15);
+        rimLight.lookAt(0, 0, 0);
+        scene.add(rimLight);
+
+        // --- Geometria ---
+        const points = [];
+        for (let i = 0; i <= config.segments; i++) {
+            const t = i / config.segments;
+            const angle = t * Math.PI * 2 * config.turns;
+            const r = config.radiusBottom + (config.radiusTop - config.radiusBottom) * t;
+            const y = (1 - t) * config.height - (config.height / 2);
+            points.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(points);
+        const totalCurveLength = curve.getLength();
+
+        function createGravityTrackGeometry(curve, segments, radialSegments, radius, thickness, heightRatio) {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const normals = [];
+            const indices = [];
+
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const centerPos = curve.getPointAt(t);
+                const tangent = curve.getTangentAt(t).normalize();
+                const upGlobal = new THREE.Vector3(0, 1, 0);
+                let right = new THREE.Vector3().crossVectors(tangent, upGlobal).normalize();
+                let upLocal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+                const maxAngle = Math.PI * heightRatio;
+                
+                for (let j = 0; j <= radialSegments; j++) {
+                    const anglePercent = j / radialSegments;
+                    const angle = (anglePercent - 0.5) * 2 * maxAngle;
+                    const sinA = Math.sin(angle);
+                    const cosA = Math.cos(angle);
+                    const dir = new THREE.Vector3().addScaledVector(right, sinA).addScaledVector(upLocal, -cosA); 
+                    const posInner = centerPos.clone().addScaledVector(dir, radius + 0.02);
+                    const posOuter = centerPos.clone().addScaledVector(dir, radius + thickness);
+                    vertices.push(posInner.x, posInner.y, posInner.z);
+                    vertices.push(posOuter.x, posOuter.y, posOuter.z);
+                    normals.push(-dir.x, -dir.y, -dir.z); 
+                    normals.push(dir.x, dir.y, dir.z);    
+                }
+            }
+
+            const pointsPerRing = (radialSegments + 1) * 2;
+            for (let i = 0; i < segments; i++) {
+                const ringStart = i * pointsPerRing;
+                const nextRingStart = (i + 1) * pointsPerRing;
+                for (let j = 0; j < radialSegments; j++) {
+                    const current = ringStart + j * 2;
+                    const next = ringStart + (j + 1) * 2;
+                    const nextRow = nextRingStart + j * 2;
+                    const nextRowNext = nextRingStart + (j + 1) * 2;
+                    const o_C = current + 1; const o_N = next + 1; const o_C_next = nextRow + 1; const o_N_next = nextRow + 3;
+                    indices.push(current, nextRow, next); indices.push(next, nextRow, nextRowNext);
+                    indices.push(o_C, o_N, o_C_next); indices.push(o_N, o_N_next, o_C_next);
+                }
+                const i_Start_C = ringStart; const o_Start_C = ringStart + 1; const i_Start_N = nextRingStart; const o_Start_N = nextRingStart + 1;
+                indices.push(i_Start_C, o_Start_C, i_Start_N); indices.push(o_Start_C, o_Start_N, i_Start_N);
+                const last = radialSegments * 2; const i_End_C = ringStart + last; const o_End_C = ringStart + last + 1; const i_End_N = nextRingStart + last; const o_End_N = nextRingStart + last + 1;
+                indices.push(i_End_C, i_End_N, o_End_C); indices.push(o_End_C, i_End_N, o_End_N);
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geometry.setIndex(indices);
+            geometry.computeVertexNormals();
+            return geometry;
+        }
+
+        const trackGeo = createGravityTrackGeometry(curve, config.segments, config.radialSegments, config.ballRadius, config.wallThickness, config.wallHeightRatio);
+        const trackMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
+        const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+        trackMesh.castShadow = true; trackMesh.receiveShadow = true;
+        scene.add(trackMesh);
+
+        const floor = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 0.5, 64), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2, metalness: 0.5 }));
+        floor.position.y = -config.height/2 - 2; floor.receiveShadow = true;
+        scene.add(floor);
+
+
+        // --- Sistema de Bolas ---
+        let balls = [];
+        // Indice de cor global para garantir variedade
+        let colorIndex = 0;
+        
+        const ballGeo = new THREE.SphereGeometry(config.ballRadius, 24, 24); 
+        const colors = [0xff0055, 0x00ccff, 0xffaa00, 0x00ff66, 0xaa00ff, 0xffffff];
+        const minGapDist = (config.ballRadius * 2.2) / totalCurveLength;
+
+        let lastSpawnTime = 0;
+
+        function resetBalls() {
+            balls.forEach(b => scene.remove(b.mesh));
+            balls = [];
+            lastSpawnTime = 0;
+            colorIndex = 0;
+        }
+        
+        function spawnOneBall() {
+            const mat = new THREE.MeshPhysicalMaterial({
+                color: colors[colorIndex % colors.length],
+                metalness: 0.2,
+                roughness: 0.1,
+                clearcoat: 1.0,
+                emissive: colors[colorIndex % colors.length],
+                emissiveIntensity: config.glowIntensity
+            });
+            colorIndex++; // Próxima cor
+            
+            const mesh = new THREE.Mesh(ballGeo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            
+            const randomSeed = Math.random();
+
+            balls.push({ 
+                mesh, 
+                t: 0,
+                randomSeed: randomSeed,
+                currentSpeed: 0 
+            });
+        }
+        resetBalls();
+
+        // --- UI ---
+        const gearBtn = document.getElementById('gear-btn');
+        const panel = document.getElementById('settings-panel');
+        const spawnInput = document.getElementById('input-spawn-time');
+        const impactInput = document.getElementById('input-impact');
+        const countInput = document.getElementById('input-count');
+        const speedInput = document.getElementById('input-speed');
+        const varianceInput = document.getElementById('input-variance');
+        const glowInput = document.getElementById('input-glow');
+        const resetVelBtn = document.getElementById('reset-vel-btn');
+        
+        const valSpawn = document.getElementById('val-spawn-time');
+        const valImpact = document.getElementById('val-impact');
+        const valCount = document.getElementById('val-count');
+        const valSpeed = document.getElementById('val-speed');
+        const valVariance = document.getElementById('val-variance');
+        const valGlow = document.getElementById('val-glow');
+
+        gearBtn.addEventListener('click', () => panel.classList.toggle('active'));
+
+        spawnInput.addEventListener('input', (e) => {
+            config.spawnDelay = parseFloat(e.target.value);
+            valSpawn.textContent = config.spawnDelay.toFixed(1) + "s";
+        });
+
+        impactInput.addEventListener('input', (e) => {
+            config.impactMultiplier = parseFloat(e.target.value);
+            valImpact.textContent = e.target.value + "x";
+        });
+
+        countInput.addEventListener('input', (e) => {
+            config.ballCount = parseInt(e.target.value);
+            valCount.textContent = config.ballCount;
+        });
+
+        varianceInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            config.speedVariance = 0.0000 + (val * 0.00008); 
+            let label = "Média";
+            if(val <= 1) label = "Nenhuma";
+            if(val >= 8) label = "Caótica";
+            valVariance.textContent = label;
+        });
+        varianceInput.addEventListener('change', () => resetBalls());
+
+        speedInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            config.baseSpeed = 0.0001 + (val * 0.00015); 
+            let label = "Média";
+            if(val < 3) label = "Lenta";
+            if(val > 7) label = "Rápida";
+            valSpeed.textContent = label;
+        });
+
+        glowInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            config.glowIntensity = val / 100;
+            valGlow.textContent = val + "%";
+            balls.forEach(b => b.mesh.material.emissiveIntensity = config.glowIntensity);
+        });
+
+        resetVelBtn.addEventListener('click', () => resetBalls());
+
+        // --- Loop ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const now = clock.getElapsedTime();
+
+            // 1. Spawner (Só se houver espaço e entrada livre)
+            const isEntranceClear = !balls.some(b => b.t < 0.05);
+
+            if (balls.length < config.ballCount) {
+                if (now - lastSpawnTime > config.spawnDelay) {
+                    if (isEntranceClear) {
+                        spawnOneBall();
+                        lastSpawnTime = now;
+                    }
+                }
+            } 
+            else if (balls.length > config.ballCount) {
+                 const removed = balls.shift(); 
+                 if(removed && removed.mesh) scene.remove(removed.mesh);
+            }
+
+            // 2. Movimento & Remoção ao Fim do Loop
+            for (let i = balls.length - 1; i >= 0; i--) {
+                let b = balls[i];
+                
+                const personalTarget = config.baseSpeed + (b.randomSeed * config.speedVariance);
+                if (b.currentSpeed < personalTarget) {
+                    b.currentSpeed = THREE.MathUtils.lerp(b.currentSpeed, personalTarget, 0.03);
+                }
+                
+                b.t += b.currentSpeed;
+
+                // SE CHEGAR AO FIM: ELIMINAR!
+                if(b.t >= 1.0) {
+                    scene.remove(b.mesh);
+                    balls.splice(i, 1); // Remove do array, abrindo espaço para o Spawner criar nova
+                }
+            }
+
+            // 3. Colisões
+            if (balls.length >= 2) {
+                const sortedBalls = [...balls].sort((a, b) => a.t - b.t);
+
+                for(let k=0; k<5; k++) {
+                    for (let i = 0; i < sortedBalls.length - 1; i++) {
+                        // Nota: removemos o wrap-around loop logic
+                        const backBall = sortedBalls[i];
+                        const frontBall = sortedBalls[i + 1]; 
+
+                        let dist = frontBall.t - backBall.t;
+                        // Não há wrap, dist é sempre positiva simples
+
+                        if (dist < minGapDist) {
+                            const impactSpeed = backBall.currentSpeed * config.impactMultiplier;
+                            
+                            if (frontBall.currentSpeed < impactSpeed) {
+                                frontBall.currentSpeed = impactSpeed;
+                            }
+
+                            if(frontBall.currentSpeed > config.limitSpeed) {
+                                frontBall.currentSpeed = config.limitSpeed;
+                            }
+
+                            // Empurrar
+                            frontBall.t = backBall.t + minGapDist;
+                        }
+                    }
+                }
+            }
+
+            // 4. Render
+            balls.forEach(b => {
+                // Segurança extra caso t > 1 momentaneamente antes de apagar
+                const safeT = Math.min(b.t, 0.999);
+                const pos = curve.getPointAt(safeT);
+                b.mesh.position.copy(pos);
+
+                const tangent = curve.getTangentAt(safeT).normalize();
+                const axis = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0,1,0)).normalize();
+                
+                const rotationAmount = (b.currentSpeed * 1000) / config.ballRadius; 
+                b.mesh.rotateOnWorldAxis(axis, rotationAmount);
+                
+                const targetRef = config.baseSpeed + (b.randomSeed * config.speedVariance);
+                if(b.currentSpeed > targetRef * 1.5) {
+                     b.mesh.material.emissiveIntensity = config.glowIntensity + 0.6;
+                } else {
+                     b.mesh.material.emissiveIntensity = config.glowIntensity;
+                }
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+
+    </script>
+</body>
+</html>
+
+
